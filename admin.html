@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Lojista (ERP) — CestaPro Boutique</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Estilos Compartilhados -->
+    <link rel="stylesheet" href="css/styles.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fdf4f5',
+                            100: '#fce7ea',
+                            200: '#f9d2d9',
+                            300: '#f4aebc',
+                            400: '#ec7f97',
+                            500: '#df5274',
+                            600: '#ca325a',
+                            700: '#aa2449',
+                            800: '#8e2141',
+                            900: '#7a203d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Notificações Toast -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal de Confirmação -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900 font-display">Confirmar ação</h3>
+            </div>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed">Tem certeza que deseja continuar?</p>
+            <div class="flex justify-end gap-3">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Cancelar</button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 transition cursor-pointer">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TELA DE BLOQUEIO POR PIN DO LOJISTA -->
+    <div id="admin-lock-screen" class="flex-1 flex items-center justify-center p-4 bg-slate-950">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-7 border border-slate-200 space-y-5 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto text-2xl shadow-md">
+                🔒
+            </div>
+            <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Área Restrita</span>
+                <h1 class="text-xl font-extrabold text-slate-900 font-display mt-0.5">Painel de Gestão (ERP)</h1>
+                <p class="text-xs text-slate-500 mt-1">Digite seu PIN administrativo para acessar pedidos, custos e CRM.</p>
+            </div>
+            <div class="space-y-3">
+                <input type="password" id="admin-login-pin" maxlength="8" placeholder="PIN (padrão: 1234)" onkeydown="if(event.key==='Enter') submitAdminLogin()" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-center text-lg font-extrabold tracking-widest focus:outline-none focus:border-brand-600">
+                <button type="button" onclick="submitAdminLogin()" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition cursor-pointer">
+                    Acessar Painel Lojista
+                </button>
+            </div>
+            <div class="pt-2 border-t border-slate-100">
+                <a href="index.html" class="text-xs font-semibold text-slate-500 hover:text-brand-600 transition">← Ir para a Loja Online</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTAINER PRINCIPAL DO ERP (EXIBIDO APÓS LOGIN) -->
+    <div id="admin-app-container" class="hidden flex-1 flex flex-col">
+
+        <!-- Header Administrativo -->
+        <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 md:h-16 gap-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm">
+                                ERP
+                            </div>
+                            <div>
+                                <h1 class="text-base font-extrabold text-white leading-none tracking-tight font-display">Painel de Gestão <span class="text-brand-400">Lojista</span></h1>
+                                <p class="text-[11px] text-slate-400 mt-0.5">Sincronizado com index.html</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 md:hidden">
+                            <a href="index.html" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200">Loja ↗</a>
+                            <button type="button" onclick="lockAdminSession()" class="px-2.5 py-1.5 rounded-lg bg-rose-950 text-rose-300 text-xs font-semibold cursor-pointer">Sair</button>
+                        </div>
+                    </div>
+
+                    <!-- Navegação das Abas -->
+                    <nav class="flex bg-slate-800 p-1 rounded-xl overflow-x-auto no-scrollbar">
+                        <button type="button" onclick="switchTab('orders')" id="tab-btn-orders" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition bg-brand-600 text-white whitespace-nowrap cursor-pointer">
+                            <span>Pedidos & Caixa</span>
+                            <span id="orders-badge" class="bg-white/20 text-white text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                        </button>
+                        <button type="button" onclick="switchTab('calculator')" id="tab-btn-calculator" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition whitespace-nowrap cursor-pointer">
+                            <span>+ Montar Pedido</span>
+                        </button>
+                        <button type="button" onclick="switchTab('clients')" id="tab-btn-clients" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition whitespace-nowrap cursor-pointer">
+                            <span>Clientes & Histórico</span>
+                            <span id="clients-badge" class="bg-white/20 text-white text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+                        </button>
+                        <button type="button" onclick="switchTab('catalog')" id="tab-btn-catalog" class="tab-btn flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition whitespace-nowrap cursor-pointer">
+                            <span>Catálogo & Loja</span>
+                        </button>
+                    </nav>
+
+                    <div class="hidden md:flex items-center gap-2">
+                        <a href="index.html" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">
+                            <span>Abrir Vitrine ↗</span>
+                        </a>
+                        <button type="button" onclick="lockAdminSession()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-950 border border-slate-700 hover:border-rose-800 text-xs font-bold text-slate-300 hover:text-rose-300 transition cursor-pointer">
+                            Bloquear
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+            <!-- ================================================================= -->
+            <!-- ABA 1: PEDIDOS & CAIXA                                            -->
+            <!-- ================================================================= -->
+            <section id="view-orders" class="space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                        <span class="text-xs font-medium text-slate-500 block mb-1">Faturamento Bruto</span>
+                        <p id="kpi-revenue" class="text-lg sm:text-xl font-extrabold text-slate-900">R$ 0,00</p>
+                        <span class="text-[11px] text-slate-400">Pedidos válidos</span>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                        <span class="text-xs font-medium text-slate-500 block mb-1">Custos Totais</span>
+                        <p id="kpi-cost" class="text-lg sm:text-xl font-extrabold text-rose-600">R$ 0,00</p>
+                        <span class="text-[11px] text-slate-400">Insumos + frete + taxas</span>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-emerald-200 bg-emerald-50/30 p-4 shadow-2xs">
+                        <span class="text-xs font-semibold text-emerald-700 block mb-1">Lucro Líquido</span>
+                        <p id="kpi-profit" class="text-lg sm:text-xl font-extrabold text-emerald-700">R$ 0,00</p>
+                        <span class="text-[11px] text-emerald-600/80">Resultado real</span>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                        <span class="text-xs font-medium text-slate-500 block mb-1">Ticket Médio</span>
+                        <p id="kpi-ticket" class="text-lg sm:text-xl font-extrabold text-slate-900">R$ 0,00</p>
+                        <span id="kpi-count-label" class="text-[11px] text-slate-400">0 pedidos</span>
+                    </div>
+
+                    <div class="col-span-2 lg:col-span-1 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                        <span class="text-xs font-medium text-slate-500 block mb-1">Margem Média</span>
+                        <p id="kpi-margin" class="text-lg sm:text-xl font-extrabold text-brand-700">0,0%</p>
+                        <span class="text-[11px] text-slate-400">Meta ideal: &ge; 30%</span>
+                    </div>
+                </div>
+
+                <!-- Filtros e Backup -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filter-status" onchange="renderOrdersTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+                            <option value="ALL">Todos os Status</option>
+                            <option value="Orçamento">🟡 Orçamento / Recebido Site</option>
+                            <option value="Confirmado">🔵 Confirmado / Pago</option>
+                            <option value="Em Montagem">🟣 Em Montagem</option>
+                            <option value="Entregue">🟢 Entregue</option>
+                        </select>
+                        <select id="filter-occasion" onchange="renderOrdersTable()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+                            <option value="ALL">Todas as Ocasiões</option>
+                            <option value="Aniversário">🎂 Aniversário</option>
+                            <option value="Noite de Luta / Jogo">🥊 Noite de Luta / Jogo</option>
+                            <option value="Piquenique / Passeio">🧺 Piquenique / Date</option>
+                            <option value="Casamento / Bodas">💍 Casamento / Bodas</option>
+                            <option value="Dia das Mães / Pais / Namorados">❤️ Data Especial</option>
+                            <option value="Presente / Surpresa">🎁 Surpresa</option>
+                        </select>
+                        <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 ml-1 cursor-pointer select-none">
+                            <input type="checkbox" id="kpi-exclude-quotes" onchange="renderOrdersTable()" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                            <span>Somar apenas confirmados/entregues nos KPIs</span>
+                        </label>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                            Exportar JSON
+                        </button>
+                        <label class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                            Importar
+                            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                        </label>
+                        <button type="button" onclick="confirmResetDemoData()" class="px-3 py-2 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-700 text-xs font-semibold transition cursor-pointer">
+                            Restaurar Exemplo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabela de Pedidos -->
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3.5 px-4">Cliente / Presenteado</th>
+                                    <th class="py-3.5 px-4">Cesta & Extras</th>
+                                    <th class="py-3.5 px-4">Entrega</th>
+                                    <th class="py-3.5 px-4 text-right">Faturamento</th>
+                                    <th class="py-3.5 px-4 text-right">Custo Total</th>
+                                    <th class="py-3.5 px-4 text-right">Lucro & Margem</th>
+                                    <th class="py-3.5 px-4">Status</th>
+                                    <th class="py-3.5 px-4 text-center">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="orders-empty-state" class="hidden py-12 px-4 text-center">
+                        <h3 class="text-sm font-bold text-slate-800">Nenhum pedido encontrado</h3>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Os pedidos feitos na Loja Online ou montados manualmente aparecem aqui.</p>
+                        <button type="button" onclick="switchTab('calculator')" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700 transition cursor-pointer">Montar Pedido Manual</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- ABA 2: MONTAR PEDIDO MANUAL (CARROSSEL 5 ETAPAS + MOTOR)          -->
+            <!-- ================================================================= -->
+            <section id="view-calculator" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                    <!-- Carrossel de 5 Etapas (7 cols) -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-2 shadow-2xs">
+                            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="carousel-step-pills">
+                                <button type="button" onclick="goToStep(0)" data-step="0" class="step-pill flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap bg-brand-600 text-white shadow-xs cursor-pointer">
+                                    <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px]">1</span>
+                                    <span>Cliente & Presenteado</span>
+                                </button>
+                                <button type="button" onclick="goToStep(1)" data-step="1" class="step-pill flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100 cursor-pointer">
+                                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[11px]">2</span>
+                                    <span>Cesta Base</span>
+                                </button>
+                                <button type="button" onclick="goToStep(2)" data-step="2" class="step-pill flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100 cursor-pointer">
+                                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[11px]">3</span>
+                                    <span>Produtos & Extras</span>
+                                </button>
+                                <button type="button" onclick="goToStep(3)" data-step="3" class="step-pill flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100 cursor-pointer">
+                                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[11px]">4</span>
+                                    <span>Entrega</span>
+                                </button>
+                                <button type="button" onclick="goToStep(4)" data-step="4" class="step-pill flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap text-slate-600 hover:bg-slate-100 cursor-pointer">
+                                    <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[11px]">5</span>
+                                    <span>Pagamento</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                            <div id="order-carousel-viewport" class="carousel-viewport">
+                                <div id="order-carousel-track" class="carousel-track">
+
+                                    <!-- SLIDE 1: CLIENTE, PRESENTEADO & OCASIÃO -->
+                                    <div class="carousel-slide p-5 sm:p-6 space-y-5">
+                                        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                                            <div>
+                                                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Passo 1 de 5</span>
+                                                <h2 class="text-lg font-extrabold text-slate-900 font-display">Cliente, Presenteado & Ocasião</h2>
+                                            </div>
+                                            <button type="button" onclick="resetOrderForm()" class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition cursor-pointer">Limpar Tudo</button>
+                                        </div>
+
+                                        <div class="bg-brand-50/60 border border-brand-200/80 rounded-xl p-3.5 space-y-2 relative">
+                                            <div class="flex items-center justify-between">
+                                                <label class="text-xs font-bold text-brand-900">Puxar Cliente Salvo</label>
+                                                <button type="button" onclick="switchTab('clients')" class="text-[11px] font-semibold text-brand-700 hover:underline cursor-pointer">Ver base completa &rarr;</button>
+                                            </div>
+                                            <input type="text" id="order-client-search" placeholder="Digite nome ou telefone do cliente..." oninput="filterSavedClientsDropdown()" onfocus="filterSavedClientsDropdown()" class="w-full rounded-xl border border-brand-200 bg-white px-3.5 py-2 text-xs focus:outline-none focus:border-brand-500">
+                                            <div id="order-client-dropdown" class="hidden absolute left-3.5 right-3.5 top-[74px] bg-white border border-slate-200 rounded-xl shadow-xl z-20 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
+                                            <div id="linked-client-banner" class="hidden items-center justify-between bg-emerald-100/80 text-emerald-900 px-3 py-1.5 rounded-lg text-xs">
+                                                <span>Cliente vinculado: <strong id="linked-client-name-label"></strong></span>
+                                                <button type="button" onclick="unlinkSavedClient()" class="text-[11px] font-bold underline hover:text-rose-700 cursor-pointer">Desvincular</button>
+                                            </div>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Comprador *</label>
+                                                <input type="text" id="order-client" placeholder="Ex: Mariana Silva" oninput="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp / Telefone</label>
+                                                <input type="text" id="order-phone" placeholder="(48) 99999-9999" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Para quem é o presente? (CRM)</label>
+                                                <input type="text" id="order-recipient" placeholder="Ex: Mãe (Dona Helena), Namorado..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Ocasião Comemorativa</label>
+                                                <select id="order-occasion" onchange="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-brand-500">
+                                                    <option value="Aniversário">🎂 Aniversário</option>
+                                                    <option value="Noite de Luta / Jogo">🥊 Noite de Luta / Jogo</option>
+                                                    <option value="Piquenique / Passeio">🧺 Piquenique / Date</option>
+                                                    <option value="Casamento / Bodas">💍 Casamento / Bodas</option>
+                                                    <option value="Dia das Mães / Pais / Namorados">❤️ Data Especial</option>
+                                                    <option value="Presente / Surpresa">🎁 Surpresa / Agradecimento</option>
+                                                </select>
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Mensagem do Cartão / Dedicatória</label>
+                                                <textarea id="order-card-msg" rows="2" placeholder="Mensagem que irá impressa no cartão..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:border-brand-500"></textarea>
+                                            </div>
+                                        </div>
+
+                                        <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+                                            <input type="checkbox" id="order-save-client-check" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                                            <span>Salvar/atualizar cliente e histórico de presenteados automaticamente</span>
+                                        </label>
+                                    </div>
+
+                                    <!-- SLIDE 2: CESTA BASE -->
+                                    <div class="carousel-slide p-5 sm:p-6 space-y-5">
+                                        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                                            <div>
+                                                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Passo 2 de 5</span>
+                                                <h2 class="text-lg font-extrabold text-slate-900 font-display">Escolha da Cesta Base</h2>
+                                            </div>
+                                            <button type="button" onclick="switchTab('catalog')" class="text-xs font-semibold text-brand-600 hover:underline cursor-pointer">Editar catálogo &rarr;</button>
+                                        </div>
+
+                                        <div id="basket-cards-selector" class="grid grid-cols-1 gap-2.5"></div>
+                                        <div id="selected-basket-info" class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 text-xs text-slate-600 leading-relaxed"></div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Quantidade</label>
+                                                <input type="number" id="order-basket-qty" min="1" value="1" oninput="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Custo Unit. Base (R$)</label>
+                                                <input type="number" id="order-basket-cost" step="0.01" min="0" oninput="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-amber-50/40">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Preço Unit. Venda (R$)</label>
+                                                <input type="number" id="order-basket-price" step="0.01" min="0" oninput="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold text-brand-700 bg-brand-50/30">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- SLIDE 3: PRODUTOS & EXTRAS -->
+                                    <div class="carousel-slide p-5 sm:p-6 space-y-5">
+                                        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                                            <div>
+                                                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Passo 3 de 5</span>
+                                                <h2 class="text-lg font-extrabold text-slate-900 font-display">Produtos Adicionais & Extras</h2>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-col sm:flex-row gap-2">
+                                            <select id="extra-preset-select" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white"></select>
+                                            <button type="button" onclick="addPresetExtraToOrder()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 cursor-pointer">+ Adicionar</button>
+                                            <button type="button" onclick="addCustomExtraRow()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold shrink-0 cursor-pointer">Item Avulso</button>
+                                        </div>
+
+                                        <div id="order-extras-list" class="space-y-2.5 min-h-[160px]"></div>
+                                    </div>
+
+                                    <!-- SLIDE 4: ENTREGA -->
+                                    <div class="carousel-slide p-5 sm:p-6 space-y-5">
+                                        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                                            <div>
+                                                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Passo 4 de 5</span>
+                                                <h2 class="text-lg font-extrabold text-slate-900 font-display">Entrega & Logística</h2>
+                                            </div>
+                                            <div class="flex gap-1.5">
+                                                <button type="button" onclick="setDeliveryPreset('pass')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Repassar Frete</button>
+                                                <button type="button" onclick="setDeliveryPreset('free')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer">Frete Grátis</button>
+                                            </div>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Data de Entrega</label>
+                                                <input type="date" id="order-date" onchange="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Período / Horário</label>
+                                                <select id="order-time-slot" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                                                    <option value="Manhã (08h às 12h)">🌅 Manhã (08h às 12h)</option>
+                                                    <option value="Tarde (13h às 18h)">☀️ Tarde (13h às 18h)</option>
+                                                    <option value="Noite (18h às 21h)">🌙 Noite (18h às 21h)</option>
+                                                    <option value="Horário Agendado">⏰ Horário Agendado</option>
+                                                    <option value="Retirada no Local">🏠 Retirada pelo Cliente</option>
+                                                </select>
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Endereço Completo & Bairro</label>
+                                                <input type="text" id="order-address" placeholder="Rua, número, complemento, bairro..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                                            </div>
+                                        </div>
+
+                                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Custo Real Motoboy (R$)</label>
+                                                <input type="number" id="order-delivery-cost" step="0.01" min="0" value="15.00" oninput="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Frete Cobrado do Cliente (R$)</label>
+                                                <input type="number" id="order-delivery-charged" step="0.01" min="0" value="15.00" oninput="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold bg-white">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- SLIDE 5: PAGAMENTO -->
+                                    <div class="carousel-slide p-5 sm:p-6 space-y-5">
+                                        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                                            <div>
+                                                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Passo 5 de 5</span>
+                                                <h2 class="text-lg font-extrabold text-slate-900 font-display">Pagamento, Desconto & Revisão</h2>
+                                            </div>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Meio de Pagamento</label>
+                                                <select id="order-payment-method" onchange="onPaymentMethodChange()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium bg-white">
+                                                    <option value="0" data-name="Pix / Dinheiro">Pix / Dinheiro (0%)</option>
+                                                    <option value="1.5" data-name="Débito">Cartão de Débito (1,5%)</option>
+                                                    <option value="3.5" data-name="Crédito à Vista" selected>Crédito à Vista 1x (3,5%)</option>
+                                                    <option value="5.5" data-name="Link / Parcelado">Link / Parcelado (5,5%)</option>
+                                                    <option value="custom" data-name="Personalizado">Outra Taxa %</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Taxa Maquininha / Link (%)</label>
+                                                <input type="number" id="order-payment-fee" step="0.1" min="0" max="50" value="3.5" oninput="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Desconto Comercial</label>
+                                                <div class="flex gap-2">
+                                                    <input type="number" id="order-discount-val" step="0.01" min="0" value="0" oninput="recalculateOrder()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white">
+                                                    <select id="order-discount-type" onchange="recalculateOrder()" class="rounded-xl border border-slate-300 px-3 py-2.5 text-xs font-bold bg-white">
+                                                        <option value="fixed">R$</option>
+                                                        <option value="percent">%</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="block text-xs font-semibold text-slate-700 mb-1">Status Inicial</label>
+                                                <select id="order-initial-status" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold bg-white">
+                                                    <option value="Confirmado">🔵 Confirmado / Pago</option>
+                                                    <option value="Orçamento">🟡 Orçamento</option>
+                                                    <option value="Em Montagem">🟣 Em Montagem</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <div id="step5-review-box" class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs space-y-1.5 text-slate-600"></div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 border-t border-slate-200 px-5 py-3.5 flex items-center justify-between">
+                                <button type="button" id="carousel-prev-btn" onclick="prevStep()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold disabled:opacity-40 cursor-pointer">&larr; Anterior</button>
+                                <div class="flex items-center gap-1.5" id="carousel-dots">
+                                    <span class="w-5 h-2 rounded-full bg-brand-600"></span>
+                                    <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+                                    <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+                                    <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+                                    <span class="w-2 h-2 rounded-full bg-slate-300"></span>
+                                </div>
+                                <button type="button" id="carousel-next-btn" onclick="nextStep()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Próximo &rarr;</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Resumo Financeiro em Tempo Real (5 cols) -->
+                    <div class="lg:col-span-5 lg:sticky lg:top-22 space-y-4">
+                        <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-lg border border-slate-800">
+                            <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-5">
+                                <div>
+                                    <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Motor em Tempo Real</span>
+                                    <h3 class="text-lg font-bold text-white mt-0.5 font-display">Resumo Financeiro</h3>
+                                </div>
+                                <span id="margin-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Margem Saudável</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3 mb-5">
+                                <div class="bg-slate-800/80 rounded-xl p-4 border border-slate-700/70">
+                                    <span class="text-xs text-slate-400 block mb-1">Total a Cobrar</span>
+                                    <span id="res-total-price" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">R$ 0,00</span>
+                                    <span id="res-discount-note" class="text-[11px] text-amber-400 block mt-1 hidden">Desc. aplicado</span>
+                                </div>
+                                <div id="profit-card-box" class="bg-emerald-950/60 rounded-xl p-4 border border-emerald-700/50 transition-colors">
+                                    <span class="text-xs text-emerald-200/80 block mb-1">Lucro Líquido Real</span>
+                                    <span id="res-net-profit" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight">R$ 0,00</span>
+                                    <span class="text-xs font-bold text-emerald-300 block mt-1">Margem: <span id="res-net-margin">0,0%</span></span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2.5 text-sm border-t border-slate-800 pt-4">
+                                <div class="flex justify-between text-slate-300">
+                                    <span>Subtotal Produtos</span>
+                                    <span id="res-products-price" class="font-semibold text-white">R$ 0,00</span>
+                                </div>
+                                <div class="flex justify-between text-slate-300">
+                                    <span>Frete Cobrado do Cliente</span>
+                                    <span id="res-delivery-charged" class="font-medium text-slate-200">R$ 0,00</span>
+                                </div>
+                                <div id="res-discount-row" class="hidden justify-between text-amber-400">
+                                    <span>Desconto Concedido</span>
+                                    <span id="res-discount-amount">- R$ 0,00</span>
+                                </div>
+                                <div class="border-t border-slate-800 my-2 pt-2"></div>
+                                <div class="flex justify-between text-slate-400 text-xs">
+                                    <span>(-) Custo Insumos</span>
+                                    <span id="res-products-cost" class="text-rose-300">R$ 0,00</span>
+                                </div>
+                                <div class="flex justify-between text-slate-400 text-xs">
+                                    <span>(-) Custo Real Entrega</span>
+                                    <span id="res-delivery-cost" class="text-rose-300">R$ 0,00</span>
+                                </div>
+                                <div class="flex justify-between text-slate-400 text-xs">
+                                    <span>(-) Taxa Pagamento (<span id="res-fee-pct">0</span>%)</span>
+                                    <span id="res-fee-amount" class="text-rose-300">R$ 0,00</span>
+                                </div>
+                                <div class="flex justify-between text-slate-200 font-bold text-sm pt-1">
+                                    <span>Custo Total do Pedido</span>
+                                    <span id="res-total-cost" class="text-rose-400">R$ 0,00</span>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 space-y-2.5">
+                                <button type="button" onclick="saveCurrentOrder()" class="w-full py-3.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm shadow-md transition cursor-pointer">
+                                    Salvar Pedido no ERP
+                                </button>
+                                <button type="button" onclick="copyWhatsAppQuote()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm transition cursor-pointer">
+                                    Copiar Orçamento p/ WhatsApp
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- ABA 3: CLIENTES, HISTÓRICO DE PRESENTEADOS & REMARKETING          -->
+            <!-- ================================================================= -->
+            <section id="view-clients" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                    <!-- Cadastro/Edição de Cliente (4 cols) -->
+                    <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <h2 id="client-form-title" class="text-base font-extrabold text-slate-900 font-display">Cadastrar Cliente</h2>
+                            <button type="button" id="client-cancel-edit-btn" onclick="resetClientForm()" class="hidden text-xs text-slate-500 hover:text-rose-600 font-semibold cursor-pointer">Cancelar</button>
+                        </div>
+                        <input type="hidden" id="client-edit-id">
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo *</label>
+                                <input type="text" id="client-name" placeholder="Ex: Fernanda Oliveira" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp / Telefone *</label>
+                                <input type="text" id="client-phone" placeholder="(48) 99999-9999" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Instagram</label>
+                                <input type="text" id="client-instagram" placeholder="@fernanda.oliveira" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Endereço / Bairro</label>
+                                <input type="text" id="client-address" placeholder="Rua das Flores, 120 - Centro" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Anotações de Marketing & Datas</label>
+                                <textarea id="client-notes" rows="2" placeholder="Ex: Compra todo ano no aniversário da mãe em outubro..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"></textarea>
+                            </div>
+                        </div>
+                        <button type="button" onclick="saveClientFromTab()" class="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold transition cursor-pointer">
+                            Salvar Cadastro
+                        </button>
+                    </div>
+
+                    <!-- Base de Clientes com Timeline de Presentes (8 cols) -->
+                    <div class="lg:col-span-8 space-y-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900 font-display">CRM & Histórico de Presenteados</h3>
+                                <p class="text-xs text-slate-500">Veja para quem, quando e qual ocasião cada cliente pediu — e envie lembrete no próximo ano.</p>
+                            </div>
+                            <div class="w-full sm:w-64">
+                                <input type="text" id="clients-search-input" placeholder="Buscar cliente, presenteado ou ocasião..." oninput="renderClientsList()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs">
+                            </div>
+                        </div>
+
+                        <div id="clients-cards-grid" class="grid grid-cols-1 gap-4"></div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- ABA 4: CATÁLOGO, CALCULADORA SLIDER & CONFIGURAÇÕES DA LOJA       -->
+            <!-- ================================================================= -->
+            <section id="view-catalog" class="hidden space-y-6">
+
+                <!-- 🎚️ CALCULADORA RÁPIDA DE PRECIFICAÇÃO COM SLIDER DE MARGEM -->
+                <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-brand-950 text-white rounded-2xl border border-slate-800 p-5 sm:p-6 shadow-lg space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-400">Simulador Instantâneo</span>
+                            <h2 class="text-lg font-extrabold text-white font-display">🎚️ Calculadora de Preço & Margem por Slider</h2>
+                            <p class="text-xs text-slate-400">Informe o custo de qualquer produto ou cesta e deslize a margem desejada para descobrir quanto cobrar.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="sendQuickCalcToProduct()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white transition cursor-pointer">
+                                Jogar p/ Produto ↓
+                            </button>
+                            <button type="button" onclick="sendQuickCalcToBasket()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-xs font-bold text-white transition cursor-pointer">
+                                Jogar p/ Nova Cesta ↓
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                        <!-- Entrada de Custo + Slider (7 cols) -->
+                        <div class="lg:col-span-7 space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Nome do Item/Kit (opcional)</label>
+                                    <input type="text" id="quick-calc-name" placeholder="Ex: Kit Noite Italiana" class="w-full rounded-xl border border-slate-700 bg-slate-800/90 text-white px-3.5 py-2.5 text-xs focus:outline-none focus:border-brand-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-300 mb-1">Custo Total dos Insumos (R$) *</label>
+                                    <input type="number" id="quick-calc-cost" step="0.01" min="0" value="100.00" oninput="updateQuickMarginCalculator()" class="w-full rounded-xl border border-slate-700 bg-slate-800/90 text-amber-300 font-extrabold px-3.5 py-2.5 text-sm focus:outline-none focus:border-brand-500">
+                                </div>
+                            </div>
+
+                            <!-- Slider de Margem -->
+                            <div class="bg-slate-800/70 rounded-xl p-4 border border-slate-700/80 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <label for="quick-calc-slider" class="text-xs font-bold text-slate-200">Arraste a Margem Bruta Desejada:</label>
+                                    <span id="quick-calc-margin-badge" class="px-3 py-1 rounded-full text-sm font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">48%</span>
+                                </div>
+                                <input type="range" id="quick-calc-slider" min="15" max="80" step="1" value="48" oninput="updateQuickMarginCalculator()" class="w-full h-2.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-brand-500">
+                                <div class="flex justify-between text-[10px] text-slate-400 font-semibold">
+                                    <span>15% (Giro Rápido)</span>
+                                    <span>35% (Equilibrado)</span>
+                                    <span>50% (Boutique Ideal)</span>
+                                    <span>80% (Luxo)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Resultados em Tempo Real (5 cols) -->
+                        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                            <div class="bg-slate-800/90 rounded-2xl p-4 border border-slate-700 flex items-center justify-between">
+                                <div>
+                                    <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold block">Preço Sugerido (Psicológico)</span>
+                                    <span id="quick-calc-psych-price" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">R$ 194,90</span>
+                                    <span class="text-[11px] text-slate-400 block mt-0.5">Cálculo exato: <strong id="quick-calc-exact-price" class="text-slate-200">R$ 192,31</strong></span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[10px] uppercase text-slate-400 block">Markup</span>
+                                    <span id="quick-calc-markup" class="text-sm font-extrabold text-brand-400">1,95x</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-emerald-950/70 rounded-2xl p-4 border border-emerald-700/50 flex items-center justify-between">
+                                <div>
+                                    <span class="text-[11px] uppercase tracking-wider text-emerald-300/80 font-semibold block">Lucro Bruto por Unidade</span>
+                                    <span id="quick-calc-gross-profit" class="text-xl font-extrabold text-emerald-400">R$ 94,90</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[11px] text-emerald-200/80 block">Líquido (c/ 3,5% taxa)</span>
+                                    <span id="quick-calc-net-profit" class="text-sm font-extrabold text-emerald-300">R$ 88,08</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Configurações Comerciais da Loja & PIN -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="text-base font-extrabold text-slate-900 font-display">Configurações da Loja Online & Segurança</h2>
+                            <p class="text-xs text-slate-500">Personalize o nome da marca, WhatsApp de recebimento dos pedidos e PIN administrativo.</p>
+                        </div>
+                        <button type="button" onclick="saveStoreSettings()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer self-start">
+                            Salvar Configurações
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Sua Marca</label>
+                            <input type="text" id="cfg-brand-name" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Cidade / Região de Entrega</label>
+                            <input type="text" id="cfg-brand-city" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp da Loja (com DDD)</label>
+                            <input type="text" id="cfg-whatsapp" placeholder="5548999999999" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">PIN de Acesso ao ERP</label>
+                            <input type="text" id="cfg-admin-pin" maxlength="8" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono font-bold">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                    <!-- Catálogo de Cestas & Montador por Ficha Técnica (7 cols) -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900 font-display">Cestas & Kits da Vitrine</h2>
+                                <p class="text-xs text-slate-500">Monte novas cestas selecionando itens do catálogo e calcule a margem ideal.</p>
+                            </div>
+                            <button type="button" onclick="openBasketEditor()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer">
+                                + Nova Cesta
+                            </button>
+                        </div>
+
+                        <div id="basket-editor-card" class="hidden bg-white rounded-2xl border-2 border-brand-200 p-5 shadow-md space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h3 id="basket-editor-title" class="text-sm font-bold text-slate-900">Nova Cesta a partir do Catálogo</h3>
+                                <button type="button" onclick="closeBasketEditor()" class="text-slate-400 hover:text-slate-600 font-bold text-xs cursor-pointer">Fechar ✕</button>
+                            </div>
+                            <input type="hidden" id="edit-basket-id">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Cesta / Kit *</label>
+                                    <input type="text" id="edit-basket-name" placeholder="Ex: Kit Noite de Luta" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Filtro de Ocasião na Loja</label>
+                                    <select id="edit-basket-occasion-tag" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+                                        <option value="Aniversário">🎂 Aniversário</option>
+                                        <option value="Noite de Luta">🥊 Noite de Luta</option>
+                                        <option value="Piquenique">🧺 Piquenique</option>
+                                        <option value="Casamento">🥂 Casamento</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Selo na Vitrine</label>
+                                    <input type="text" id="edit-basket-badge" placeholder="Ex: 🔥 Mais Vendido" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="inline-flex items-center gap-2 text-xs font-bold text-brand-700 cursor-pointer select-none bg-brand-50 px-3 py-2 rounded-xl border border-brand-200 w-full">
+                                        <input type="checkbox" id="edit-basket-featured" class="rounded border-slate-300 text-brand-600">
+                                        <span>Destacar como Kit Carro-Chefe na Loja Online</span>
+                                    </label>
+                                </div>
+
+                                <!-- Seleção de Insumos do Catálogo -->
+                                <div class="sm:col-span-2 bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-3">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                                        <span class="text-xs font-bold text-slate-800">🧩 Compor Cesta com Produtos do Catálogo</span>
+                                        <span id="builder-items-total-cost-badge" class="text-[11px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">Soma itens: R$ 0,00</span>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                        <div class="sm:col-span-4">
+                                            <select id="builder-cat-filter" onchange="populateBasketBuilderSelect()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold bg-white">
+                                                <option value="ALL">Todas Categorias</option>
+                                                <option value="Cestas & Caixas">📦 Cestas & Caixas</option>
+                                                <option value="Alimentos">🍫 Alimentos</option>
+                                                <option value="Bebidas">🥂 Bebidas</option>
+                                                <option value="Decoração & Outros">🎈 Decoração & Outros</option>
+                                            </select>
+                                        </div>
+                                        <div class="sm:col-span-6">
+                                            <select id="builder-item-select" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs bg-white"></select>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <button type="button" onclick="addIngredientToBasketBuilder()" class="w-full py-2 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">+ Incluir</button>
+                                        </div>
+                                    </div>
+                                    <div id="basket-builder-ingredients-list" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Custo Base Total (R$) *</label>
+                                    <input type="number" id="edit-basket-cost" step="0.01" min="0" oninput="updateMarginSimulator()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-rose-700 bg-rose-50/30">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Preço de Venda Final (R$) *</label>
+                                    <input type="number" id="edit-basket-price" step="0.01" min="0" oninput="updateMarginSimulator()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-brand-700 bg-brand-50/30">
+                                </div>
+
+                                <div class="sm:col-span-2 bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200 space-y-2.5">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-bold text-emerald-950">Margem Alvo:</span>
+                                            <input type="number" id="sim-target-margin" value="48" min="5" max="85" oninput="syncBasketMarginInputs('num')" class="w-16 rounded-lg border border-emerald-300 px-2 py-1 text-xs font-extrabold text-center bg-white text-emerald-900">
+                                            <span class="text-xs font-bold text-emerald-800">%</span>
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs text-emerald-900">Sugerido: <strong id="sim-suggested-price" class="text-emerald-700 text-sm">R$ 0,00</strong></span>
+                                            <button type="button" onclick="applySimulatedPrice()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">Aplicar</button>
+                                        </div>
+                                    </div>
+                                    <input type="range" id="sim-target-margin-slider" min="15" max="80" step="1" value="48" oninput="syncBasketMarginInputs('slider')" class="w-full h-2 bg-emerald-200 rounded-lg appearance-none cursor-pointer accent-emerald-600">
+                                    <div class="flex items-center justify-between text-[11px] text-emerald-800 border-t border-emerald-200/70 pt-1.5">
+                                        <span>Lucro bruto estimado: <strong id="sim-profit-preview">R$ 0,00</strong></span>
+                                        <span>Margem atual: <strong id="sim-current-margin-preview">0%</strong></span>
+                                    </div>
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="block text-xs font-semibold text-slate-700">Descrição Comercial para a Loja Online</label>
+                                        <button type="button" onclick="syncDescriptionFromIngredients()" class="text-[11px] font-semibold text-brand-600 hover:underline cursor-pointer">Gerar lista dos itens</button>
+                                    </div>
+                                    <textarea id="edit-basket-desc" rows="2" placeholder="Descrição exibida ao cliente..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea>
+                                </div>
+                            </div>
+                            <div class="flex justify-end gap-2 pt-2">
+                                <button type="button" onclick="closeBasketEditor()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancelar</button>
+                                <button type="button" onclick="saveBasketCatalogItem()" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 cursor-pointer">Salvar Cesta</button>
+                            </div>
+                        </div>
+
+                        <div id="catalog-baskets-list" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Cadastro de Produtos & Embalagens (5 cols) -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900 font-display">Produtos & Embalagens</h2>
+                            <p class="text-xs text-slate-500">Insumos disponíveis para montar cestas e para a aba "Monte Sua Box".</p>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                                <div class="sm:col-span-5">
+                                    <select id="new-extra-category" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-semibold bg-white">
+                                        <option value="Alimentos">🍫 Alimentos</option>
+                                        <option value="Bebidas">🥂 Bebidas</option>
+                                        <option value="Cestas & Caixas">📦 Cestas & Caixas</option>
+                                        <option value="Decoração & Outros">🎈 Decoração & Outros</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-7">
+                                    <input type="text" id="new-extra-name" placeholder="Nome do produto ou caixa..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                </div>
+                                <div class="sm:col-span-6">
+                                    <input type="number" id="new-extra-cost" step="0.01" min="0" placeholder="Seu Custo R$" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                </div>
+                                <div class="sm:col-span-6">
+                                    <input type="number" id="new-extra-price" step="0.01" min="0" placeholder="Venda Avulsa R$" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs">
+                                </div>
+                            </div>
+                            <button type="button" onclick="addCatalogExtra()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer">
+                                + Adicionar Produto ao Catálogo
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="catalog-extras-filter-bar">
+                            <button type="button" onclick="setCatalogExtraFilter('ALL')" data-cat="ALL" class="cat-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white cursor-pointer whitespace-nowrap">Todos</button>
+                            <button type="button" onclick="setCatalogExtraFilter('Cestas & Caixas')" data-cat="Cestas & Caixas" class="cat-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">📦 Cestas & Caixas</button>
+                            <button type="button" onclick="setCatalogExtraFilter('Alimentos')" data-cat="Alimentos" class="cat-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">🍫 Alimentos</button>
+                            <button type="button" onclick="setCatalogExtraFilter('Bebidas')" data-cat="Bebidas" class="cat-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">🥂 Bebidas</button>
+                            <button type="button" onclick="setCatalogExtraFilter('Decoração & Outros')" data-cat="Decoração & Outros" class="cat-filter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">🎈 Decoração</button>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-2xs" id="catalog-extras-list"></div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Scripts Modulares -->
+    <script src="js/store-data.js"></script>
+    <script src="js/admin-erp.js"></script>
+    <script>
+        // Lógica da Calculadora Rápida de Precificação com Slider (Catálogo & Loja)
+        function toPsychologicalPrice(val) {
+            if (!val || val <= 0) return 0;
+            const integerPart = Math.floor(val);
+            const endings = [4.90, 9.90];
+            const baseTen = Math.floor(integerPart / 10) * 10;
+            let best = baseTen + 9.90;
+            for (const end of endings) {
+                const candidate = baseTen + end;
+                if (candidate >= val - 1.5) {
+                    best = candidate;
+                    break;
+                }
+            }
+            return Math.max(0.90, best);
+        }
+
+        function updateQuickMarginCalculator() {
+            const costInput = document.getElementById('quick-calc-cost');
+            const slider = document.getElementById('quick-calc-slider');
+            if (!costInput || !slider) return;
+
+            const cost = Math.max(0, parseFloat(costInput.value) || 0);
+            const margin = Math.min(85, Math.max(5, parseInt(slider.value) || 48));
+
+            const badge = document.getElementById('quick-calc-margin-badge');
+            if (badge) badge.textContent = `${margin}%`;
+
+            const exactPrice = cost > 0 ? cost / (1 - (margin / 100)) : 0;
+            const psychPrice = cost > 0 ? toPsychologicalPrice(exactPrice) : 0;
+            const grossProfit = Math.max(0, psychPrice - cost);
+            const netProfit = Math.max(0, psychPrice - cost - (psychPrice * 0.035));
+            const markup = cost > 0 ? (psychPrice / cost) : 0;
+
+            document.getElementById('quick-calc-exact-price').textContent = formatBRL(exactPrice);
+            document.getElementById('quick-calc-psych-price').textContent = formatBRL(psychPrice);
+            document.getElementById('quick-calc-psych-price').dataset.val = psychPrice.toFixed(2);
+            document.getElementById('quick-calc-gross-profit').textContent = formatBRL(grossProfit);
+            document.getElementById('quick-calc-net-profit').textContent = formatBRL(netProfit);
+            document.getElementById('quick-calc-markup').textContent = `${markup.toFixed(2).replace('.', ',')}x`;
+        }
+
+        function sendQuickCalcToProduct() {
+            const name = document.getElementById('quick-calc-name')?.value.trim() || '';
+            const cost = parseFloat(document.getElementById('quick-calc-cost')?.value) || 0;
+            const price = parseFloat(document.getElementById('quick-calc-psych-price')?.dataset.val) || 0;
+
+            if (name) document.getElementById('new-extra-name').value = name;
+            document.getElementById('new-extra-cost').value = cost.toFixed(2);
+            document.getElementById('new-extra-price').value = price.toFixed(2);
+            document.getElementById('new-extra-name').focus();
+            showToast('Valores enviados para o cadastro de Produto!', 'info');
+        }
+
+        function sendQuickCalcToBasket() {
+            const name = document.getElementById('quick-calc-name')?.value.trim() || '';
+            const cost = parseFloat(document.getElementById('quick-calc-cost')?.value) || 0;
+            const price = parseFloat(document.getElementById('quick-calc-psych-price')?.dataset.val) || 0;
+            const margin = parseInt(document.getElementById('quick-calc-slider')?.value) || 48;
+
+            openBasketEditor();
+            if (name) document.getElementById('edit-basket-name').value = name;
+            document.getElementById('edit-basket-cost').value = cost.toFixed(2);
+            document.getElementById('edit-basket-price').value = price.toFixed(2);
+            document.getElementById('sim-target-margin').value = margin;
+            const bSlider = document.getElementById('sim-target-margin-slider');
+            if (bSlider) bSlider.value = margin;
+            updateMarginSimulator();
+            showToast('Valores enviados para Nova Cesta!', 'info');
+        }
+
+        function syncBasketMarginInputs(source) {
+            const numInput = document.getElementById('sim-target-margin');
+            const sliderInput = document.getElementById('sim-target-margin-slider');
+            if (!numInput || !sliderInput) return;
+
+            if (source === 'slider') {
+                numInput.value = sliderInput.value;
+            } else {
+                const val = Math.min(80, Math.max(15, parseInt(numInput.value) || 48));
+                sliderInput.value = val;
+            }
+            updateMarginSimulator();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateQuickMarginCalculator();
+        });
+    </script>
+</body>
+</html>

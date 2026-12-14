@@ -1,0 +1,37 @@
+/* ==========================================================================
+CestaPro Boutique — Estilos Customizados Compartilhados (Loja & Admin ERP)
+========================================================================== */
+
+/* Carrossel horizontal suave de 5 etapas no painel de pedidos */
+.carousel-viewport {
+overflow: hidden;
+position: relative;
+width: 100%;
+}
+
+.carousel-track {
+display: flex;
+transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+will-change: transform;
+}
+
+.carousel-slide {
+flex: 0 0 100%;
+width: 100%;
+min-width: 100%;
+}
+
+/* Ocultar barra de rolagem horizontal em abas móveis mantendo o scroll */
+.no-scrollbar::-webkit-scrollbar {
+display: none;
+}
+
+.no-scrollbar {
+-ms-overflow-style: none;
+scrollbar-width: none;
+}
+
+/* Destaque sutil nos cards selecionados da vitrine */
+.kit-card-selected {
+transform: translateY(-2px);
+}
