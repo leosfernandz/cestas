@@ -1,14 +1,14 @@
 /* ==========================================================================
    CestaPro Boutique — Camada de Dados Compartilhada & Sincronização (Loja + ERP)
    ========================================================================== */
-
-const STORAGE_KEY = 'cestapro_boutique_pro_v1';
+const STORAGE_KEY = 'cestapro_boutique_pro_v2';
 
 const DEFAULT_SETTINGS = {
-    brandName: 'CestaPro Boutique',
-    city: 'Presentes & Kits Comemorativos • Florianópolis',
+    brandName: 'Ateliê & Cesta',
+    city: 'Curadoria Artesanal de Presentes • Florianópolis',
     whatsapp: '5548999999999',
-    adminPin: '1234'
+    adminPin: '1234',
+    flashDiscountPct: 10
 };
 
 const DEFAULT_CLIENTS = [
@@ -33,47 +33,113 @@ const DEFAULT_CLIENTS = [
 const DEFAULT_BASKETS = [
     {
         id: 'b-ufc-fight',
-        name: '🥊 Kit Noite de Luta & Campeonato',
-        occasionTag: 'Noite de Luta',
-        badge: '🔥 Mais Vendido • Combo Especial',
+        name: '🥊 Kit Octógono VIP (Noite de Luta)',
+        occasionTag: 'Arena & Esportes',
+        badge: '🔥 Mais Pedido',
         featured: true,
-        cost: 79.50,
-        price: 169.90,
-        anchorPrice: 205.00,
-        description: 'Box temática reforçada com tag personalizada + 3 cervejas artesanais/long necks selecionadas + mix de amendoins temperados e castanhas + nachos gourmet com molho cheddar/barbecue + brownies artesanais.'
+        cost: 104.00,
+        price: 219.90,
+        anchorPrice: 259.00,
+        description: 'Box temática preta fosca com laço vermelho e tag Main Event + 3 cervejas artesanais + nachos gourmet com molho cheddar/BBQ + mix de castanhas + 2 brownies artesanais + copo térmico.'
+    },
+    {
+        id: 'b-futebol',
+        name: '⚽ Kit Resenha & Matchday (Futebol)',
+        occasionTag: 'Arena & Esportes',
+        badge: '🏆 Dia de Jogo',
+        featured: true,
+        cost: 104.00,
+        price: 219.90,
+        anchorPrice: 259.00,
+        description: 'Box temática verde & preta com tag Dia de Jogo + 3 cervejas artesanais selecionadas + nachos gourmet com molho cheddar/BBQ + mix de castanhas + 2 brownies artesanais + copo térmico.'
+    },
+    {
+        id: 'b-esports',
+        name: '🎮 Kit Player & Stream Night (E-Sports)',
+        occasionTag: 'Arena & Esportes',
+        badge: '⚡ Gamer Edition',
+        featured: false,
+        cost: 102.50,
+        price: 214.90,
+        anchorPrice: 249.00,
+        description: 'Box temática preta & neon com tag GGWP + 2 energéticos premium + soda italiana/long neck + nachos gourmet com cheddar/BBQ + mix de castanhas + 2 brownies + copo térmico com tampa.'
+    },
+    {
+        id: 'b-noite-italiana',
+        name: '🇮🇹 Kit Noite Italiana (Jantar a Dois)',
+        occasionTag: 'Noites Gastronômicas',
+        badge: '🍷 Experiência Chef',
+        featured: true,
+        cost: 131.00,
+        price: 259.90,
+        anchorPrice: 299.00,
+        description: 'Caixa em madeira pinus com cartão de receita + massa italiana grano duro 500g + passata rústica em vidro + azeite extra virgem/pesto + vinho tinto seco + grissinis e parmesão maturado.'
+    },
+    {
+        id: 'b-noite-alema',
+        name: '🇩🇪 Kit Noite Alemã & Oktober Box',
+        occasionTag: 'Noites Gastronômicas',
+        badge: '🥨 Tradição SC',
+        featured: false,
+        cost: 121.00,
+        price: 239.90,
+        anchorPrice: 279.00,
+        description: 'Caixote de madeira estilo engradado rústico + 2 cervejas alemãs/artesanais 500ml + caneca de chopp em vidro + mostarda escura gourmet + pretzels e amendoins defumados + linguiça Blumenau.'
     },
     {
         id: 'b-piquenique',
-        name: '🧺 Kit Piquenique Urbano & Pôr do Sol',
-        occasionTag: 'Piquenique',
-        badge: '✨ Experiência ao Ar Livre',
+        name: '🧺 Kit Piquenique Pôr do Sol',
+        occasionTag: 'Piquenique & Afeto',
+        badge: '☀️ Ao Ar Livre',
         featured: true,
-        cost: 96.00,
-        price: 199.90,
-        anchorPrice: 239.00,
-        description: 'Cesta estruturada ou bolsa térmica reutilizável com laço + espumante ou suco integral de uva em garrafa de vidro + queijo brie/maturado e geleia artesanal + grissinis finos + frutas secas e chocolates.'
+        cost: 123.00,
+        price: 249.90,
+        anchorPrice: 289.00,
+        description: 'Bolsa térmica estruturada reutilizável com laço + espumante Brut nacional 750ml + queijo Brie lacrado + geleia artesanal + grissinis finos + frutas secas e bombons finos.'
     },
     {
-        id: 'b-essencial',
-        name: '🎂 Cesta Aniversário Essencial',
-        occasionTag: 'Aniversário',
-        badge: '🎁 Presente Clássico',
+        id: 'b-cafe-afeto',
+        name: '☕ Box Café & Afeto Matinal',
+        occasionTag: 'Piquenique & Afeto',
+        badge: '🌿 Artesanal',
         featured: false,
-        cost: 78.00,
-        price: 129.90,
-        anchorPrice: 149.00,
-        description: 'Caixa rígida/kraft com laço de cetim e cartão personalizado + 2 chocolates/bombons especiais + cookies amanteigados + café especial/chá gourmet + caneca de porcelana ou snack selecionado.'
+        cost: 83.50,
+        price: 169.90,
+        anchorPrice: 199.00,
+        description: 'Caixa rígida cartonada com laço em cetim e cartão caligrafado + café especial em grãos/drip + cookies amanteigados + geleia artesanal de frutas vermelhas + bombons finos + suco integral de uva.'
     },
     {
-        id: 'b-luxo-curadoria',
-        name: '🥂 Box Curadoria Selecionada & Casamento',
-        occasionTag: 'Casamento',
-        badge: '💎 Linha Nobre',
+        id: 'b-dolce-momento',
+        name: '🌸 Box Dolce Momento (Chocolates & Flores)',
+        occasionTag: 'Piquenique & Afeto',
+        badge: '💝 Romântico',
         featured: false,
-        cost: 227.50,
-        price: 359.00,
+        cost: 85.00,
+        price: 174.90,
+        anchorPrice: 205.00,
+        description: 'Caixa artesanal off-white com seda e tag dourada + mini buquê de flores secas desidratadas + seleção de trufas finas + 2 brownies artesanais + chá gourmet em lata.'
+    },
+    {
+        id: 'b-bau-celebracao',
+        name: '🥂 Baú Celebração & Casamento',
+        occasionTag: 'Linha VIP',
+        badge: '💎 Grand Cru',
+        featured: false,
+        cost: 224.00,
+        price: 419.00,
+        anchorPrice: 469.00,
+        description: 'Baú de madeira nobre com fecho metálico + espumante Brut Champenoise ou vinho reserva + 2 taças de cristal + chocolates finos 200g + mix de castanhas nobres em vidro + queijo maturado.'
+    },
+    {
+        id: 'b-executive-box',
+        name: '💼 Executive Gift Box (Corporativo)',
+        occasionTag: 'Linha VIP',
+        badge: '🏛️ Corporativo',
+        featured: false,
+        cost: 176.00,
+        price: 349.00,
         anchorPrice: 395.00,
-        description: 'Caixa/baú premium com acabamento em cetim, tag e cartão especial + vinho/espumante de rótulo selecionado + seleção de trufas finas + café gourmet premiado, biscoitos finos, castanhas e item presenteável durável.'
+        description: 'Caixa rígida grafite com fita de gorgurão + vinho tinto reserva ou café especial premiado + copo térmico inox parede dupla + drágeas de chocolate 70% cacau em vidro + nuts premium.'
     }
 ];
 
@@ -112,20 +178,20 @@ const DEFAULT_ORDERS = [
         timeSlot: 'Tarde (13h às 18h)',
         address: 'Rua Bocaiúva, 2150, Apto 402 - Centro, Florianópolis/SC',
         cardMsg: 'Parabéns pelo casamento! Que essa nova fase seja repleta de alegrias.',
-        basketName: '🥂 Box Curadoria Selecionada & Casamento',
+        basketName: '🥂 Baú Celebração & Casamento',
         basketQty: 1,
-        basketUnitCost: 227.50,
-        basketUnitPrice: 359.00,
+        basketUnitCost: 224.00,
+        basketUnitPrice: 419.00,
         extras: [{ name: 'Balão Metalizado Personalizado', qty: 1, unitCost: 8.50, unitPrice: 24.90 }],
         deliveryCost: 18.00,
         deliveryCharged: 18.00,
         paymentMethod: 'Pix / Dinheiro',
         paymentFeePct: 0,
         discountAmount: 0,
-        totalRevenue: 401.90,
-        totalCost: 254.00,
-        netProfit: 147.90,
-        netMarginPct: 36.80,
+        totalRevenue: 461.90,
+        totalCost: 250.50,
+        netProfit: 211.40,
+        netMarginPct: 45.77,
         status: 'Entregue'
     },
     {
@@ -140,20 +206,20 @@ const DEFAULT_ORDERS = [
         timeSlot: 'Manhã (08h às 12h)',
         address: 'Av. Madre Benvenuta, 1140 - Santa Mônica, Florianópolis/SC',
         cardMsg: 'Feliz aniversário, mãe! Tudo de melhor sempre.',
-        basketName: '🎂 Cesta Aniversário Essencial',
+        basketName: '☕ Box Café & Afeto Matinal',
         basketQty: 1,
-        basketUnitCost: 78.00,
-        basketUnitPrice: 129.90,
+        basketUnitCost: 83.50,
+        basketUnitPrice: 169.90,
         extras: [],
         deliveryCost: 15.00,
         deliveryCharged: 15.00,
         paymentMethod: 'Pix / Dinheiro',
         paymentFeePct: 0,
         discountAmount: 0,
-        totalRevenue: 144.90,
-        totalCost: 93.00,
-        netProfit: 51.90,
-        netMarginPct: 35.82,
+        totalRevenue: 184.90,
+        totalCost: 98.50,
+        netProfit: 86.40,
+        netMarginPct: 46.73,
         status: 'Entregue'
     }
 ];

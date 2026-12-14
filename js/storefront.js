@@ -5,22 +5,27 @@
 let storeCart = {
     mode: 'kit',
     occasionFilter: 'ALL',
-    selectedKitId: null,
+    selectedKitId: null, // Inicia sem nenhum kit pré-selecionado
     selectedBaseBoxId: 'box-m',
     kitAddons: {},
-    customItems: {}
+    customItems: {},
+    promoSecondsLeft: 15 * 60, // 15 minutos de oferta relâmpago na sessão
+    promoActive: true
 };
+
+let promoTimerInterval = null;
 
 window.addEventListener('DOMContentLoaded', () => {
     loadState();
     applyStoreBranding();
     initStorefront();
+    startPromoCountdown();
 });
 
 function applyStoreBranding() {
+    if (typeof appState === 'undefined' || !appState.settings) return;
     const s = appState.settings;
-    document.title = `${s.brandName} — Presentes & Experiências Comemorativas`;
-
+    document.title = `${s.brandName} — Curadoria Artesanal de Presentes`;
     const brandEl = document.getElementById('store-brand-name');
     const cityEl = document.getElementById('store-brand-city');
     const footerEl = document.getElementById('footer-brand-name');
@@ -31,7 +36,38 @@ function applyStoreBranding() {
     if (footerEl) footerEl.textContent = s.brandName;
     if (waHeader) {
         const cleanPhone = (s.whatsapp || '').replace(/\D/g, '');
-        waHeader.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Olá! Vim pelo site da ${s.brandName} e gostaria de tirar uma dúvida.`)}`;
+        waHeader.href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Olá! Vim pelo site do ${s.brandName} e gostaria de tirar uma dúvida.`)}`;
+    }
+}
+
+function startPromoCountdown() {
+    if (promoTimerInterval) clearInterval(promoTimerInterval);
+    promoTimerInterval = setInterval(() => {
+        if (storeCart.promoSecondsLeft > 0) {
+            storeCart.promoSecondsLeft -= 1;
+            updatePromoTimerUI();
+        } else {
+            storeCart.promoActive = false;
+            clearInterval(promoTimerInterval);
+            updatePromoTimerUI();
+            updateStorefrontCartUI();
+        }
+    }, 1000);
+    updatePromoTimerUI();
+}
+
+function updatePromoTimerUI() {
+    const mins = Math.floor(storeCart.promoSecondsLeft / 60);
+    const secs = storeCart.promoSecondsLeft % 60;
+    const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+    const timerBadge = document.getElementById('promo-countdown-clock');
+    const bannerBox = document.getElementById('promo-urgency-banner');
+    if (timerBadge) timerBadge.textContent = formatted;
+
+    if (bannerBox && !storeCart.promoActive) {
+        bannerBox.classList.add('opacity-60');
+        bannerBox.innerHTML = `<span class="text-xs font-semibold text-stone-600">Tempo promocional encerrado. Valores normais de tabela aplicados.</span>`;
     }
 }
 
@@ -40,8 +76,9 @@ function initStorefront() {
     const dateInput = document.getElementById('store-cust-date');
     if (dateInput && !dateInput.value) dateInput.value = tomorrow;
 
-    if (appState.baskets.length > 0 && !appState.baskets.some(b => b.id === storeCart.selectedKitId)) {
-        storeCart.selectedKitId = appState.baskets[0].id;
+    // Mantém selectedKitId nulo se o cliente ainda não clicou em nenhum kit
+    if (storeCart.selectedKitId && !appState.baskets.some(b => b.id === storeCart.selectedKitId)) {
+        storeCart.selectedKitId = null;
     }
     setStoreExperienceTab(storeCart.mode);
 }
@@ -70,15 +107,15 @@ function setStoreExperienceTab(mode) {
     if (mode === 'kit') {
         panelKit.classList.remove('hidden');
         panelCustom.classList.add('hidden');
-        btnKit.className = 'px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-brand-600 text-white shadow-md cursor-pointer';
-        btnCustom.className = 'px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white cursor-pointer';
+        btnKit.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-[#7C2D36] text-[#FAF7F2] shadow-sm cursor-pointer';
+        btnCustom.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-stone-700 hover:bg-stone-200/70 cursor-pointer';
         renderStorefrontKits();
         renderStoreKitAddons();
     } else {
         panelKit.classList.add('hidden');
         panelCustom.classList.remove('hidden');
-        btnCustom.className = 'px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-brand-600 text-white shadow-md cursor-pointer';
-        btnKit.className = 'px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-300 hover:text-white cursor-pointer';
+        btnCustom.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-[#7C2D36] text-[#FAF7F2] shadow-sm cursor-pointer';
+        btnKit.className = 'px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 text-stone-700 hover:bg-stone-200/70 cursor-pointer';
         renderStorefrontBuilder();
     }
     updateStorefrontCartUI();
@@ -88,8 +125,8 @@ function setStoreOccasionFilter(tag) {
     storeCart.occasionFilter = tag;
     document.querySelectorAll('.store-occ-btn').forEach(btn => {
         btn.className = btn.dataset.tag === tag
-            ? 'store-occ-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white cursor-pointer whitespace-nowrap'
-            : 'store-occ-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer whitespace-nowrap';
+            ? 'store-occ-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#7C2D36] text-[#FAF7F2] shadow-2xs cursor-pointer whitespace-nowrap'
+            : 'store-occ-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#F3EDE2] hover:bg-[#E7DEC8] text-stone-700 border border-stone-200/80 cursor-pointer whitespace-nowrap';
     });
     renderStorefrontKits();
 }
@@ -103,7 +140,7 @@ function renderStorefrontKits() {
         : appState.baskets.filter(b => (b.occasionTag || '').toLowerCase().includes(storeCart.occasionFilter.toLowerCase()));
 
     if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-500">Nenhum kit encontrado nesta categoria.</div>`;
+        grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-stone-500">Nenhum kit encontrado nesta categoria.</div>`;
         return;
     }
 
@@ -111,28 +148,31 @@ function renderStorefrontKits() {
         const isFeatured = b.featured;
         const isSelected = storeCart.selectedKitId === b.id;
         const anchorPrice = b.anchorPrice && b.anchorPrice > b.price ? b.anchorPrice : (b.price * 1.18);
-        const savings = Math.max(0, anchorPrice - b.price);
+        const promoPrice = storeCart.promoActive ? b.price * 0.90 : b.price;
 
         return `
-            <div onclick="selectKitInStorefront('${b.id}')" class="rounded-2xl p-4 flex flex-col justify-between gap-3 transition cursor-pointer relative ${isSelected ? 'kit-card-selected bg-brand-50/40 border-2 border-brand-600 shadow-md ring-2 ring-brand-500/20' : (isFeatured ? 'bg-white border-2 border-amber-300 hover:border-brand-500 shadow-2xs' : 'bg-white border border-slate-200 hover:border-slate-400')}">
+            <div onclick="selectKitInStorefront('${b.id}')" class="rounded-2xl p-4 flex flex-col justify-between gap-3 transition cursor-pointer relative ${isSelected ? 'kit-card-selected bg-[#FDF8F2] border-2 border-[#7C2D36] shadow-md' : 'bg-[#FFFDF9] border border-[#E5DEC9] hover:border-[#7C2D36]/60 shadow-2xs'}">
                 <div class="space-y-2">
                     <div class="flex items-center justify-between gap-1.5 flex-wrap">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isFeatured ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700'}">
-                            ${b.badge || (isFeatured ? '⭐ Mais Pedido' : '🎁 Curadoria Especial')}
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide ${isFeatured ? 'bg-[#7C2D36]/10 text-[#7C2D36] border border-[#7C2D36]/20' : 'bg-[#F3EDE2] text-stone-700'}">
+                            ${b.badge || '🎁 Curadoria Artesanal'}
                         </span>
-                        ${savings > 5 ? `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Economize ${formatBRL(savings)}</span>` : ''}
+                        <span class="text-[10px] font-semibold text-stone-500">${b.occasionTag || 'Especial'}</span>
                     </div>
-                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900 font-display leading-snug">${b.name}</h3>
-                    <p class="text-[11px] text-slate-600 leading-relaxed">${b.description || ''}</p>
+                    <h3 class="text-base font-bold text-stone-900 font-serif leading-snug">${b.name}</h3>
+                    <p class="text-[11px] text-stone-600 leading-relaxed">${b.description || ''}</p>
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="pt-3 border-t border-[#EFE8D8] flex items-center justify-between gap-2">
                     <div>
-                        <span class="text-[10px] text-slate-400 line-through block">Avulso: ${formatBRL(anchorPrice)}</span>
-                        <span class="text-lg font-extrabold text-slate-900">${formatBRL(b.price)}</span>
+                        <span class="text-[10px] text-stone-400 line-through block">De ${formatBRL(anchorPrice)}</span>
+                        <div class="flex items-baseline gap-1.5">
+                            <span class="text-lg font-extrabold text-stone-900">${formatBRL(promoPrice)}</span>
+                            ${storeCart.promoActive ? `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">-10% hoje</span>` : ''}
+                        </div>
                     </div>
-                    <span class="px-3 py-2 rounded-xl text-xs font-extrabold transition ${isSelected ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white'}">
-                        ${isSelected ? '✓ Escolhido' : 'Selecionar'}
+                    <span class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${isSelected ? 'bg-emerald-700 text-white' : 'bg-stone-900 text-[#FAF7F2] hover:bg-[#7C2D36]'}">
+                        ${isSelected ? '✓ Escolhido' : 'Escolher'}
                     </span>
                 </div>
             </div>
@@ -238,8 +278,10 @@ function changeStoreCustomItemQty(extraId, delta) {
 }
 
 function resetStorefrontCart() {
+    storeCart.selectedKitId = null;
     storeCart.kitAddons = {};
     storeCart.customItems = {};
+    renderStorefrontKits();
     renderStoreKitAddons();
     renderStorefrontBuilder();
     updateStorefrontCartUI();
@@ -249,6 +291,8 @@ function updateStorefrontCartUI() {
     const titleEl = document.getElementById('store-cart-title');
     const listEl = document.getElementById('store-cart-items-list');
     const subEl = document.getElementById('store-cart-subtotal');
+    const discRowEl = document.getElementById('store-cart-discount-row');
+    const discValEl = document.getElementById('store-cart-discount');
     const delEl = document.getElementById('store-cart-delivery');
     const totEl = document.getElementById('store-cart-total');
     if (!listEl) return;
@@ -258,17 +302,26 @@ function updateStorefrontCartUI() {
     let rowsHtml = '';
 
     if (storeCart.mode === 'kit') {
-        const kit = appState.baskets.find(b => b.id === storeCart.selectedKitId) || appState.baskets[0];
+        const kit = storeCart.selectedKitId ? appState.baskets.find(b => b.id === storeCart.selectedKitId) : null;
         if (kit) {
-            titleEl.textContent = 'Kit Selecionado';
+            titleEl.textContent = 'Sua Seleção';
             subtotal += kit.price;
             rowsHtml += `
-                <div class="p-3 rounded-xl bg-brand-50/70 border border-brand-200 flex items-start justify-between gap-2">
+                <div class="p-3 rounded-xl bg-[#F7F1E5] border border-[#E2D6BE] flex items-start justify-between gap-2">
                     <div>
-                        <div class="font-bold text-slate-900">1x ${kit.name}</div>
-                        <div class="text-[11px] text-slate-600 mt-0.5">Embalagem, laço e cartão inclusos</div>
+                        <div class="font-bold text-stone-900">1x ${kit.name}</div>
+                        <div class="text-[11px] text-stone-600 mt-0.5">Embalagem artesanal, laço e cartão caligrafado</div>
                     </div>
-                    <span class="font-extrabold text-brand-700 shrink-0">${formatBRL(kit.price)}</span>
+                    <span class="font-extrabold text-[#7C2D36] shrink-0">${formatBRL(kit.price)}</span>
+                </div>
+            `;
+        } else {
+            titleEl.textContent = 'Sua Sacola (Vazia)';
+            rowsHtml += `
+                <div class="p-4 rounded-xl border border-dashed border-[#D6CBB5] bg-[#FAF7F2] text-center space-y-1">
+                    <span class="text-lg block">🧺</span>
+                    <p class="font-bold text-stone-800">Nenhum kit escolhido ainda</p>
+                    <p class="text-[11px] text-stone-500">Clique em <strong>"Escolher"</strong> em qualquer kit ao lado para ver o resumo aqui.</p>
                 </div>
             `;
         }
@@ -279,29 +332,29 @@ function updateStorefrontCartUI() {
                 const lineTotal = item.price * qty;
                 subtotal += lineTotal;
                 rowsHtml += `
-                    <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
-                        <span class="text-slate-700">+ ${qty}x ${item.name}</span>
-                        <span class="font-bold text-slate-900">${formatBRL(lineTotal)}</span>
+                    <div class="flex justify-between items-center py-1.5 border-b border-stone-100">
+                        <span class="text-stone-700">+ ${qty}x ${item.name}</span>
+                        <span class="font-bold text-stone-900">${formatBRL(lineTotal)}</span>
                     </div>
                 `;
             }
         });
     } else {
-        titleEl.textContent = 'Box Personalizada';
+        titleEl.textContent = 'Box Sob Medida';
         const baseBox = appState.baseBoxes.find(b => b.id === storeCart.selectedBaseBoxId) || appState.baseBoxes[0];
         if (baseBox) {
             subtotal += baseBox.price;
             rowsHtml += `
-                <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
-                    <span class="font-semibold text-slate-800">1x ${baseBox.name}</span>
-                    <span class="font-bold text-slate-900">${formatBRL(baseBox.price)}</span>
+                <div class="flex justify-between items-center py-1.5 border-b border-stone-100">
+                    <span class="font-semibold text-stone-800">1x ${baseBox.name}</span>
+                    <span class="font-bold text-stone-900">${formatBRL(baseBox.price)}</span>
                 </div>
             `;
         }
 
         const entries = Object.entries(storeCart.customItems);
         if (entries.length === 0) {
-            rowsHtml += `<p class="text-slate-400 italic py-2">Selecione os produtos ao lado para montar sua box.</p>`;
+            rowsHtml += `<p class="text-stone-400 italic py-2">Adicione os itens artesanais ao lado para montar sua box.</p>`;
         } else {
             entries.forEach(([id, qty]) => {
                 const item = appState.extras.find(e => e.id === id);
@@ -309,9 +362,9 @@ function updateStorefrontCartUI() {
                     const lineTotal = item.price * qty;
                     subtotal += lineTotal;
                     rowsHtml += `
-                        <div class="flex justify-between items-center py-1.5 border-b border-slate-100">
-                            <span class="text-slate-700">${qty}x ${item.name}</span>
-                            <span class="font-bold text-slate-900">${formatBRL(lineTotal)}</span>
+                        <div class="flex justify-between items-center py-1.5 border-b border-stone-100">
+                            <span class="text-stone-700">${qty}x ${item.name}</span>
+                            <span class="font-bold text-stone-900">${formatBRL(lineTotal)}</span>
                         </div>
                     `;
                 }
@@ -319,13 +372,33 @@ function updateStorefrontCartUI() {
         }
     }
 
+    const discountAmount = (storeCart.promoActive && subtotal > 0) ? (subtotal * 0.10) : 0;
+    const finalTotal = subtotal > 0 ? Math.max(0, subtotal - discountAmount + deliveryFee) : 0;
+
     listEl.innerHTML = rowsHtml;
     subEl.textContent = formatBRL(subtotal);
-    delEl.textContent = deliveryFee > 0 ? formatBRL(deliveryFee) : 'Grátis (Retirada)';
-    totEl.textContent = formatBRL(subtotal + deliveryFee);
+
+    if (discRowEl && discValEl) {
+        if (discountAmount > 0) {
+            discRowEl.classList.remove('hidden');
+            discRowEl.classList.add('flex');
+            discValEl.textContent = `- ${formatBRL(discountAmount)}`;
+        } else {
+            discRowEl.classList.add('hidden');
+            discRowEl.classList.remove('flex');
+        }
+    }
+
+    delEl.textContent = subtotal === 0 ? '—' : (deliveryFee > 0 ? formatBRL(deliveryFee) : 'Grátis (Retirada)');
+    totEl.textContent = formatBRL(finalTotal);
 }
 
 function submitStorefrontOrder() {
+    if (storeCart.mode === 'kit' && !storeCart.selectedKitId) {
+        showToast('Escolha primeiro um kit na vitrine ao lado antes de reservar.', 'error');
+        return;
+    }
+
     const custName = document.getElementById('store-cust-name').value.trim();
     const custPhone = document.getElementById('store-cust-phone').value.trim();
     if (!custName || !custPhone) {
@@ -348,7 +421,7 @@ function submitStorefrontOrder() {
     let orderExtras = [];
 
     if (storeCart.mode === 'kit') {
-        const kit = appState.baskets.find(b => b.id === storeCart.selectedKitId) || appState.baskets[0];
+        const kit = appState.baskets.find(b => b.id === storeCart.selectedKitId);
         basketName = kit.name;
         basketUnitCost = kit.cost;
         basketUnitPrice = kit.price;
@@ -361,7 +434,7 @@ function submitStorefrontOrder() {
         });
     } else {
         const baseBox = appState.baseBoxes.find(b => b.id === storeCart.selectedBaseBoxId) || appState.baseBoxes[0];
-        basketName = `Box Personalizada (${baseBox.name})`;
+        basketName = `Box Sob Medida (${baseBox.name})`;
         basketUnitCost = baseBox.cost;
         basketUnitPrice = baseBox.price;
 
@@ -376,7 +449,9 @@ function submitStorefrontOrder() {
     const extrasCost = orderExtras.reduce((s, e) => s + e.unitCost * e.qty, 0);
     const extrasPrice = orderExtras.reduce((s, e) => s + e.unitPrice * e.qty, 0);
 
-    const totalRevenue = basketUnitPrice + extrasPrice + deliveryCharged;
+    const grossProducts = basketUnitPrice + extrasPrice;
+    const discountAmount = storeCart.promoActive ? (grossProducts * 0.10) : 0;
+    const totalRevenue = Math.max(0, grossProducts - discountAmount + deliveryCharged);
     const feePct = 3.5;
     const feeAmount = totalRevenue * (feePct / 100);
     const totalCost = basketUnitCost + extrasCost + deliveryCost + feeAmount;
@@ -419,7 +494,7 @@ function submitStorefrontOrder() {
         deliveryCharged,
         paymentMethod: 'A combinar',
         paymentFeePct: feePct,
-        discountAmount: 0,
+        discountAmount,
         totalRevenue,
         totalCost,
         netProfit,
@@ -437,8 +512,9 @@ function submitStorefrontOrder() {
         `• *Presenteado(a):* ${recipient} (${occasion})`,
         `• *Item:* ${basketName}`,
         orderExtras.length ? `• *Extras:* ${orderExtras.map(e => `${e.qty}x ${e.name}`).join(', ')}` : '',
+        discountAmount > 0 ? `• *Benefício Reserva Rápida (-10%):* -${formatBRL(discountAmount)}` : '',
         `• *Data:* ${formatDateBR(deliveryDate)}`,
-        `• *Total:* ${formatBRL(totalRevenue)}`,
+        `• *Total com desconto:* *${formatBRL(totalRevenue)}*`,
         cardMsg ? `• *Cartão:* "${cardMsg}"` : ''
     ].filter(Boolean).join('\n');
 
@@ -448,7 +524,8 @@ function submitStorefrontOrder() {
         <div><strong>Escolha:</strong> ${basketName}</div>
         <div><strong>Presenteado(a):</strong> ${recipient} • ${occasion}</div>
         <div><strong>Data:</strong> ${formatDateBR(deliveryDate)}</div>
-        <div><strong>Total:</strong> <span class="font-extrabold text-brand-700">${formatBRL(totalRevenue)}</span></div>
+        ${discountAmount > 0 ? `<div class="text-emerald-700"><strong>Desconto Relâmpago (10%):</strong> -${formatBRL(discountAmount)}</div>` : ''}
+        <div><strong>Total Final:</strong> <span class="font-extrabold text-[#7C2D36]">${formatBRL(totalRevenue)}</span></div>
     `;
     document.getElementById('success-modal-wa-link').href = `https://wa.me/${cleanWa}?text=${encodeURIComponent(waMessage)}`;
 

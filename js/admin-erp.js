@@ -10,6 +10,7 @@ let currentOrderExtras = [];
 let currentCalcResult = null;
 let catalogExtraFilter = 'ALL';
 let builderIngredients = [];
+let activeProductionOrderId = null;
 
 window.addEventListener('DOMContentLoaded', () => {
     loadState();
@@ -808,11 +809,153 @@ function renderOrdersTable() {
                     </select>
                 </td>
                 <td class="py-3.5 px-4 text-center">
-                    <button type="button" onclick="confirmDeleteOrder('${o.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg font-bold text-xs cursor-pointer">✕</button>
+                    <div class="inline-flex items-center gap-1">
+                        <button type="button" onclick="openProductionModal('${o.id}')" title="Ficha de Montagem e Cartão" class="px-2.5 py-1.5 bg-slate-900 hover:bg-brand-600 text-white rounded-lg font-bold text-[11px] transition cursor-pointer">📋 Montar</button>
+                        <button type="button" onclick="confirmDeleteOrder('${o.id}')" title="Excluir Pedido" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg font-bold text-xs cursor-pointer">✕</button>
+                    </div>
                 </td>
             </tr>
         `;
     }).join('');
+}
+
+function openProductionModal(orderId) {
+    const order = appState.orders.find(o => o.id === orderId);
+    if (!order) return;
+    activeProductionOrderId = order.id;
+
+    document.getElementById('prod-modal-id').textContent = `#${order.id} • ${order.status}`;
+    document.getElementById('prod-modal-client').textContent = order.client;
+    document.getElementById('prod-modal-phone').textContent = order.phone || 'Sem telefone';
+    document.getElementById('prod-modal-recipient').textContent = order.recipient || 'Próprio';
+    document.getElementById('prod-modal-occasion').textContent = order.occasion;
+    document.getElementById('prod-modal-delivery').textContent = `${formatDateBR(order.deliveryDate)} (${order.timeSlot || 'A combinar'})`;
+    document.getElementById('prod-modal-address').textContent = order.address || 'Endereço não informado';
+
+    const cardMsg = order.cardMsg && order.cardMsg.trim()
+        ? `"${order.cardMsg.trim()}"`
+        : 'Com carinho, um presente especial preparado para você.';
+    document.getElementById('prod-modal-card-preview').textContent = cardMsg;
+
+    // Monta lista de itens para checklist
+    const basketCatalog = appState.baskets.find(b => b.name === order.basketName);
+    const itemsToCheck = [];
+    itemsToCheck.push(`${order.basketQty}x ${order.basketName}${basketCatalog?.description ? ` (${basketCatalog.description})` : ''}`);
+
+    if (Array.isArray(order.extras)) {
+        order.extras.forEach(ext => {
+            itemsToCheck.push(`+ ${ext.qty}x ${ext.name}`);
+        });
+    }
+    itemsToCheck.push('Laço artesanal, palha/seda de acabamento e cartão impresso');
+
+    if (!Array.isArray(order.checkedSteps)) order.checkedSteps = [];
+
+    const checklistEl = document.getElementById('prod-modal-checklist');
+    checklistEl.innerHTML = itemsToCheck.map((label, idx) => {
+        const isChecked = order.checkedSteps.includes(idx);
+        return `
+            <label onclick="toggleProductionCheck(${idx})" class="flex items-start gap-3 p-3 rounded-xl border transition cursor-pointer select-none ${isChecked ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900 line-through opacity-80' : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'}">
+                <input type="checkbox" ${isChecked ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 text-emerald-600 pointer-events-none">
+                <span class="font-medium leading-snug">${label}</span>
+            </label>
+        `;
+    }).join('');
+
+    const progEl = document.getElementById('prod-checklist-progress');
+    if (progEl) progEl.textContent = `${order.checkedSteps.length}/${itemsToCheck.length} concluídos`;
+
+    const modal = document.getElementById('production-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function toggleProductionCheck(stepIdx) {
+    const order = appState.orders.find(o => o.id === activeProductionOrderId);
+    if (!order) return;
+    if (!Array.isArray(order.checkedSteps)) order.checkedSteps = [];
+
+    if (order.checkedSteps.includes(stepIdx)) {
+        order.checkedSteps = order.checkedSteps.filter(i => i !== stepIdx);
+    } else {
+        order.checkedSteps.push(stepIdx);
+        if (order.status === 'Orçamento' || order.status === 'Confirmado') {
+            order.status = 'Em Montagem';
+        }
+    }
+    saveState();
+    renderOrdersTable();
+    openProductionModal(order.id);
+}
+
+function advanceOrderFromProduction() {
+    const order = appState.orders.find(o => o.id === activeProductionOrderId);
+    if (!order) return;
+    order.status = 'Entregue';
+    saveState();
+    renderOrdersTable();
+    closeProductionModal();
+    showToast(`Pedido ${order.id} marcado como Entregue!`, 'success');
+}
+
+function closeProductionModal() {
+    const modal = document.getElementById('production-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    activeProductionOrderId = null;
+}
+
+function printOrderCardAndLabel() {
+    const order = appState.orders.find(o => o.id === activeProductionOrderId);
+    if (!order) return;
+
+    const cardMsg = order.cardMsg && order.cardMsg.trim()
+        ? order.cardMsg.trim()
+        : 'Com carinho, um presente especial preparado para você.';
+
+    const win = window.open('', '_blank', 'width=680,height=780');
+    if (!win) {
+        showToast('Permita pop-ups no navegador para imprimir o cartão.', 'error');
+        return;
+    }
+
+    win.document.write(`
+        <!DOCTYPE html>
+        <html lang="pt-BR">
+        <head>
+            <meta charset="UTF-8">
+            <title>Cartão & Etiqueta — ${order.id}</title>
+            <style>
+                body { font-family: Georgia, serif; padding: 28px; color: #1c1917; }
+                .card-box { border: 2px solid #7C2D36; border-radius: 16px; padding: 36px 28px; text-align: center; margin-bottom: 32px; background: #FAF7F2; }
+                .brand { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #7C2D36; margin-bottom: 18px; font-family: sans-serif; font-weight: bold; }
+                .msg { font-size: 20px; line-height: 1.6; font-style: italic; margin: 18px 0; }
+                .to { font-size: 13px; color: #57534e; font-family: sans-serif; margin-top: 16px; }
+                .label-box { border: 1px dashed #78716c; border-radius: 12px; padding: 20px; font-family: sans-serif; font-size: 13px; line-height: 1.5; }
+                .label-title { font-weight: 800; font-size: 14px; margin-bottom: 8px; text-transform: uppercase; }
+                @media print { button { display: none; } }
+            </style>
+        </head>
+        <body>
+            <div class="card-box">
+                <div class="brand">${appState.settings.brandName}</div>
+                <div class="msg">“${cardMsg}”</div>
+                <div class="to">Para: <strong>${order.recipient || 'Você'}</strong> • De: <strong>${order.client}</strong></div>
+            </div>
+
+            <div class="label-box">
+                <div class="label-title">📦 Etiqueta de Entrega — #${order.id}</div>
+                <div><strong>Destinatário:</strong> ${order.recipient || order.client}</div>
+                <div><strong>Comprador / Contato:</strong> ${order.client} (${order.phone || '—'})</div>
+                <div><strong>Data & Período:</strong> ${formatDateBR(order.deliveryDate)} • ${order.timeSlot || ''}</div>
+                <div><strong>Endereço:</strong> ${order.address || 'Retirada no Local'}</div>
+                <div><strong>Item:</strong> ${order.basketQty}x ${order.basketName}</div>
+            </div>
+            <script>window.onload = function() { window.print(); };<\/script>
+        </body>
+        </html>
+    `);
+    win.document.close();
 }
 
 function updateOrderStatus(orderId, newStatus) {
